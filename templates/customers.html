@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Customers – Customer Churn Analytics{% endblock %}
+{% block page_title %}Customers{% endblock %}
+{% block content %}
+
+<div class="card">
+  <form method="get" style="display:flex; justify-content:space-between; align-items:end; gap:12px; margin-bottom:14px; flex-wrap:wrap;">
+    <div style="display:flex; gap:8px; flex:1; min-width:220px; align-items:end;">
+      <div style="flex:1;"><label for="search">Search</label><input type="text" name="search" id="search" placeholder="Customer ID or name…" value="{{ search }}" style="margin-bottom:0;"></div>
+      <div>
+        <label for="risk">Risk</label>
+        <select name="risk" id="risk" style="margin-bottom:0;">
+          <option value="">All</option>
+          <option value="High" {{ 'selected' if risk_filter=='High' }}>High</option>
+          <option value="Medium" {{ 'selected' if risk_filter=='Medium' }}>Medium</option>
+          <option value="Low" {{ 'selected' if risk_filter=='Low' }}>Low</option>
+        </select>
+      </div>
+      <div>
+        <label for="contract">Contract</label>
+        <select name="contract" id="contract" style="margin-bottom:0;">
+          <option value="">All</option>
+          {% for c in contracts %}<option value="{{ c }}" {{ 'selected' if contract_filter==c }}>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-secondary" type="submit">Apply</button>
+    </div>
+    <a class="btn" href="{{ url_for('export_customers_csv') }}">Export CSV</a>
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Customer ID</th><th>Name</th><th>Tenure</th><th>Contract</th>
+          <th>Monthly Charges</th><th>Total Charges</th><th>Churn</th>
+          <th>Churn Probability</th><th>Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.customerID }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.tenure }}</td>
+          <td>{{ r.Contract }}</td>
+          <td>${{ "%.2f"|format(r.MonthlyCharges) if r.MonthlyCharges is not none else "—" }}</td>
+          <td>${{ "%.2f"|format(r.TotalCharges) if r.TotalCharges is not none else "—" }}</td>
+          <td>{{ r.Churn }}</td>
+          <td>{{ (r.churn_probability * 100) | round(1) }}%</td>
+          <td><span class="badge badge-{{ r.risk_level | lower }}">{{ r.risk_level }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination">
+    {% if page > 1 %}<a class="btn btn-secondary" href="?page={{ page - 1 }}&search={{ search }}&risk={{ risk_filter }}&contract={{ contract_filter }}">← Prev</a>{% endif %}
+    <span class="muted">Page {{ page }} of {{ total_pages }} ({{ total }} customers)</span>
+    {% if page < total_pages %}<a class="btn btn-secondary" href="?page={{ page + 1 }}&search={{ search }}&risk={{ risk_filter }}&contract={{ contract_filter }}">Next →</a>{% endif %}
+  </div>
+  {% else %}
+  <div class="empty-state">No customers match these filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

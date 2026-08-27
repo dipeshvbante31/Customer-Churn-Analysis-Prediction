@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – ChurnLens{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_lede %}<div class="page-lede">Overview of customer churn insights</div>{% endblock %}
+{% block content %}
+
+<div class="kpi-grid-v2">
+  <div class="kpi-card-v2">
+    <div class="kpi-icon-circle kpi-icon-green">👥</div>
+    <div>
+      <div class="kpi-label">Total Customers</div>
+      <div class="kpi-value">{{ "{:,}".format(kpis.total_customers) }}</div>
+      <div class="kpi-delta neutral">Based on latest training run</div>
+    </div>
+  </div>
+  <div class="kpi-card-v2">
+    <div class="kpi-icon-circle kpi-icon-tan">⚠️</div>
+    <div>
+      <div class="kpi-label">At Risk Customers</div>
+      <div class="kpi-value">{{ "{:,}".format(kpis.at_risk_customers) }}</div>
+      <div class="kpi-delta neutral">Medium + High risk</div>
+    </div>
+  </div>
+  <div class="kpi-card-v2">
+    <div class="kpi-icon-circle kpi-icon-green">📈</div>
+    <div>
+      <div class="kpi-label">Predicted Churn Rate</div>
+      <div class="kpi-value">{{ kpis.predicted_churn_rate }}%</div>
+      <div class="kpi-delta neutral">{{ "Based on latest training run" if not has_history else "Across training runs" }}</div>
+    </div>
+  </div>
+  <div class="kpi-card-v2">
+    <div class="kpi-icon-circle kpi-icon-tan">💲</div>
+    <div>
+      <div class="kpi-label">Potential Revenue Loss</div>
+      <div class="kpi-value">${{ "{:,.2f}".format(kpis.potential_revenue_loss) }}</div>
+      <div class="kpi-delta neutral">Monthly, high-risk customers</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="chart-card-header">
+      <div class="chart-card-title"><span class="chart-icon-badge">📉</span> Churn Rate by Tenure</div>
+    </div>
+    <div id="chart-tenure-trend" class="chart-box"></div>
+  </div>
+
+  {% if charts.contract_share %}
+  <div class="card">
+    <div class="chart-card-header">
+      <div class="chart-card-title"><span class="chart-icon-badge">🍩</span> Churn by Contract Type</div>
+    </div>
+    <div style="display:flex; align-items:center; gap:20px;">
+      <div id="chart-contract-donut" style="width:200px; height:200px; flex-shrink:0;"></div>
+      <div class="donut-legend">
+        {% for label in charts.contract_share.labels %}
+        <div class="donut-legend-row">
+          <span><span class="dot" style="background:{{ ['#2F5233','#8AA88C','#F1E9D8'][loop.index0 % 3] }}"></span>{{ label }}</span>
+          <strong>{{ charts.contract_share.data[loop.index0] }}%</strong>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid-2" style="margin-top:16px;">
+  <div class="card">
+    <div class="chart-card-header">
+      <div class="chart-card-title"><span class="chart-icon-badge">🔎</span> Top Churn Drivers</div>
+    </div>
+    {% if drivers %}
+    {% for d in drivers %}
+    <div class="driver-row">
+      <span>{{ d.feature }}</span>
+      <span class="driver-bar-track"><span class="driver-bar-fill" style="width:{{ d.bar_pct }}%;"></span></span>
+      <span class="muted">{{ d.impact }}</span>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">Not enough data to compute driver importance yet.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="chart-card-header">
+      <div class="chart-card-title"><span class="chart-icon-badge">🛡️</span> Churn Risk Distribution</div>
+    </div>
+    <div class="risk-bar-track">
+      <span class="risk-bar-seg-low" style="width:{{ risk_stats.low.pct }}%;"></span>
+      <span class="risk-bar-seg-medium" style="width:{{ risk_stats.medium.pct }}%;"></span>
+      <span class="risk-bar-seg-high" style="width:{{ risk_stats.high.pct }}%;"></span>
+    </div>
+    <div class="risk-stat-row">
+      <div>
+        <div class="risk-stat-value">{{ risk_stats.low.pct }}%</div>
+        <div class="risk-stat-label">Low Risk</div>
+        <div class="risk-stat-range">(0 – {{ (risk_thresholds.low_max * 100) | round | int }}%)</div>
+      </div>
+      <div>
+        <div class="risk-stat-value">{{ risk_stats.medium.pct }}%</div>
+        <div class="risk-stat-label">Medium Risk</div>
+        <div class="risk-stat-range">({{ (risk_thresholds.low_max * 100) | round | int }} – {{ (risk_thresholds.medium_max * 100) | round | int }}%)</div>
+      </div>
+      <div>
+        <div class="risk-stat-value">{{ risk_stats.high.pct }}%</div>
+        <div class="risk-stat-label">High Risk</div>
+        <div class="risk-stat-range">({{ (risk_thresholds.medium_max * 100) | round | int }} – 100%)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="recommendation-banner">
+  <div style="display:flex; align-items:center; gap:16px;">
+    <div class="rec-icon">🌱</div>
+    <div>
+      <div class="rec-title">Recommendation</div>
+      <div class="rec-text">{{ recommendation_text }}</div>
+    </div>
+  </div>
+  <a class="btn" href="{{ url_for('retention_recommendations') }}">View Recommendations →</a>
+</div>
+
+<p class="footer-note">All figures are calculated live from the active dataset and the currently trained model — nothing on this page is hardcoded.</p>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var plotlyLayout = function(extra) {
+    var base = {
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: getComputedStyle(document.documentElement).getPropertyValue('--text') },
+      margin: { t: 10, l: 40, r: 20, b: 40 },
+    };
+    return Object.assign(base, extra || {});
+  };
+
+  {% if charts.churn_by_tenure %}
+  Plotly.newPlot('chart-tenure-trend', [{
+    x: {{ charts.churn_by_tenure.labels | tojson }},
+    y: {{ charts.churn_by_tenure.data | tojson }},
+    type: 'scatter', mode: 'lines+markers', fill: 'tozeroy',
+    line: { color: '#2F5233', shape: 'spline', width: 3 },
+    fillcolor: 'rgba(47,82,51,0.12)',
+    marker: { size: 6, color: '#2F5233' }
+  }], plotlyLayout({ yaxis: { title: 'Churn %', ticksuffix: '%' } }), {displayModeBar: false, responsive: true});
+  {% endif %}
+
+  {% if charts.contract_share %}
+  Plotly.newPlot('chart-contract-donut', [{
+    labels: {{ charts.contract_share.labels | tojson }},
+    values: {{ charts.contract_share.data | tojson }},
+    type: 'pie', hole: 0.62,
+    marker: { colors: ['#2F5233', '#8AA88C', '#F1E9D8'] },
+    textinfo: 'none'
+  }], plotlyLayout({ showlegend: false, margin: {t:0,l:0,r:0,b:0} }), {displayModeBar: false, responsive: true});
+  {% endif %}
+</script>
+{% endblock %}

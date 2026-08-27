@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Revenue at Risk – Customer Churn Analytics{% endblock %}
+{% block page_title %}Revenue at Risk{% endblock %}
+{% block content %}
+
+<div class="disclaimer">These are model-based estimates, not guaranteed financial outcomes.</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">High-Risk Customers</div><div class="kpi-value">{{ high_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Medium-Risk Customers</div><div class="kpi-value">{{ medium_count }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Revenue at Risk (High)</div><div class="kpi-value">${{ "{:,.2f}".format(revenue_high) }}</div><div class="kpi-sub">per month</div></div>
+  <div class="kpi-card"><div class="kpi-label">Revenue at Risk (Medium)</div><div class="kpi-value">${{ "{:,.2f}".format(revenue_medium) }}</div><div class="kpi-sub">per month</div></div>
+  <div class="kpi-card"><div class="kpi-label">Potentially Retainable</div><div class="kpi-value">${{ "{:,.2f}".format(retainable) }}</div><div class="kpi-sub">per month, estimated</div></div>
+</div>
+
+<div class="card">
+  <h2>Methodology</h2>
+  <p class="muted">
+    Revenue at risk is the sum of monthly charges for customers the model flags as High or Medium risk.
+    Potentially retainable revenue applies a conservative assumption — that a portion of at-risk revenue
+    (40% for high-risk customers, 15% for medium-risk) could realistically be saved through targeted
+    retention efforts. This is an estimate to guide prioritization, not a guaranteed recovery figure.
+  </p>
+</div>
+
+{% endblock %}

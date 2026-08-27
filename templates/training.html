@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Data Upload / Training – Customer Churn Analytics{% endblock %}
+{% block page_title %}Data Upload / Training{% endblock %}
+{% block content %}
+
+<div class="active-banner">
+  <div>
+    <div class="muted" style="font-size:12px; text-transform:uppercase; letter-spacing:.04em;">Active Dataset</div>
+    <div class="name">{{ active.dataset_name or "None yet" }}</div>
+  </div>
+  <div class="muted">{{ "{:,}".format(active.records) }} customers</div>
+  <div class="muted">Last trained: {{ active.last_trained[:19].replace('T',' ') if active.last_trained else "—" }}</div>
+  <div class="status-ready">{{ active.status }}</div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Upload Customer Dataset</h2>
+    <p class="muted">Required columns: tenure, MonthlyCharges, Contract, PaymentMethod, Churn. CustomerID and Name (if present) are treated as identifiers, not model features. Uploading and training replaces the active dataset used by every page — your previous dataset stays in place unless training succeeds.</p>
+    <form id="upload-form">
+      <input type="file" id="dataset-file" accept=".csv" style="margin-bottom:10px;">
+      <button type="submit" class="btn btn-lg">Upload &amp; Train</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Training Status</h2>
+    <ul class="progress-steps" id="progress-steps">
+      <li data-step="validating"><span class="step-dot">•</span> Validating Dataset</li>
+      <li data-step="preparing"><span class="step-dot">•</span> Preparing Features</li>
+      <li data-step="training"><span class="step-dot">•</span> Training Model</li>
+      <li data-step="predicting"><span class="step-dot">•</span> Generating Predictions</li>
+      <li data-step="updating"><span class="step-dot">•</span> Updating Dashboard</li>
+      <li data-step="complete"><span class="step-dot">•</span> Training Complete</li>
+    </ul>
+    <div id="status-message" class="footer-note"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h2>Recent Training Runs</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dataset</th><th>Records</th><th>Status</th><th>Model</th><th>Started</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td>{{ h.dataset_name }}</td>
+          <td>{{ h.number_of_records }}</td>
+          <td><span class="badge {{ 'badge-low' if h.training_status == 'completed' else ('badge-high' if h.training_status == 'failed' else 'badge-medium') }}">{{ h.training_status }}</span></td>
+          <td>{{ h.model_name or "—" }}</td>
+          <td>{{ h.started_at[:19].replace('T',' ') if h.started_at else "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+var STEP_ORDER = ['validating', 'preparing', 'training', 'predicting', 'updating', 'complete'];
+var pollTimer = null;
+
+function resetSteps() {
+  document.querySelectorAll('#progress-steps li').forEach(function(li) {
+    li.className = '';
+    li.querySelector('.step-dot').textContent = '•';
+  });
+}
+
+function renderStatus(state) {
+  var messageBox = document.getElementById('status-message');
+
+  if (state.status === 'failed') {
+    resetSteps();
+    var idx = STEP_ORDER.indexOf(state.error && state.status);
+    document.querySelectorAll('#progress-steps li').forEach(function(li) { li.className = 'failed'; li.querySelector('.step-dot').textContent = '✕'; });
+    messageBox.innerHTML = '<div class="disclaimer">' + state.message + '</div>';
+    clearInterval(pollTimer);
+    return;
+  }
+
+  var currentIdx = STEP_ORDER.indexOf(state.status);
+  document.querySelectorAll('#progress-steps li').forEach(function(li) {
+    var stepIdx = STEP_ORDER.indexOf(li.dataset.step);
+    if (state.status === 'complete') {
+      li.className = 'done'; li.querySelector('.step-dot').textContent = '✓';
+    } else if (stepIdx < currentIdx) {
+      li.className = 'done'; li.querySelector('.step-dot').textContent = '✓';
+    } else if (stepIdx === currentIdx) {
+      li.className = 'active'; li.querySelector('.step-dot').textContent = '…';
+    } else {
+      li.className = ''; li.querySelector('.step-dot').textContent = '•';
+    }
+  });
+
+  if (state.status === 'complete') {
+    messageBox.innerHTML =
+      '<div class="card" style="margin-top:10px;">' +
+      '<strong>Training completed successfully</strong><br>' +
+      'Dataset: ' + state.dataset_name + '<br>' +
+      'Customers: ' + state.records + '<br>' +
+      'Model: ' + state.model_name + '<br>' +
+      'Predictions generated: ' + state.predictions_generated + '<br><br>' +
+      'Dashboard updated successfully.' +
+      '</div>';
+    clearInterval(pollTimer);
+    setTimeout(function() { window.location.href = '/dashboard'; }, 1800);
+  } else if (state.status !== 'idle') {
+    messageBox.innerHTML = '<p class="muted">' + state.message + '…</p>';
+  }
+}
+
+function poll() {
+  fetch('/api/training-status').then(function(r) { return r.json(); }).then(renderStatus);
+}
+
+document.getElementById('upload-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  var fileInput = document.getElementById('dataset-file');
+  var messageBox = document.getElementById('status-message');
+  if (!fileInput.files.length) { messageBox.innerHTML = '<div class="disclaimer">Please choose a CSV file first.</div>'; return; }
+
+  resetSteps();
+  messageBox.innerHTML = '<p class="muted">Uploading dataset…</p>';
+
+  var formData = new FormData();
+  formData.append('dataset', fileInput.files[0]);
+
+  var res = await fetch('/api/upload', { method: 'POST', body: formData });
+  var data = await res.json();
+
+  if (!data.ok) {
+    var extra = data.missing_columns ? ('<br>Missing column(s): ' + data.missing_columns.join(', ')) : '';
+    messageBox.innerHTML = '<div class="disclaimer">' + data.error + extra + '</div>';
+    return;
+  }
+
+  clearInterval(pollTimer);
+  pollTimer = setInterval(poll, 900);
+  poll();
+});
+</script>
+{% endblock %}

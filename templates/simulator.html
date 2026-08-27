@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}What-If Simulator – Customer Churn Analytics{% endblock %}
+{% block page_title %}What-If Simulator{% endblock %}
+{% block content %}
+
+<div class="disclaimer">This is a model simulation, not a guarantee that changing an attribute will actually prevent churn.</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Current Customer</h2>
+    <form id="baseline-form">
+      <div class="form-grid">
+        {% for f in fields %}
+        <div>
+          <label for="b_{{ f.name }}">{{ f.name }}</label>
+          {% if f.type == 'select' %}
+            <select id="b_{{ f.name }}" name="{{ f.name }}">
+              {% for opt in f.options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+            </select>
+          {% else %}
+            <input type="number" step="any" id="b_{{ f.name }}" name="{{ f.name }}" placeholder="numeric value">
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </form>
+    <div class="section-title">Simulate a Change</div>
+    <div class="form-grid">
+      <div>
+        <label for="change-field">Field to change</label>
+        <select id="change-field" onchange="renderChangeValueInput()">
+          {% for f in fields %}<option value="{{ f.name }}" data-type="{{ f.type }}">{{ f.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div id="change-value-wrap">
+        <label for="change-value">New value</label>
+        <input type="text" id="change-value" placeholder="new value">
+      </div>
+    </div>
+    <button class="btn btn-lg" id="run-simulation">RUN SIMULATION</button>
+  </div>
+
+  <div class="card">
+    <h2>Result</h2>
+    <div id="sim-result">
+      <div class="empty-state">Fill in the customer's current attributes, choose a field to change, then run the simulation.</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+var fieldMeta = {{ fields | tojson }};
+
+function renderChangeValueInput() {
+  var select = document.getElementById('change-field');
+  var name = select.value;
+  var meta = fieldMeta.find(function(f) { return f.name === name; });
+  var wrap = document.getElementById('change-value-wrap');
+  if (meta && meta.type === 'select') {
+    var opts = meta.options.map(function(o) { return '<option value="' + o + '">' + o + '</option>'; }).join('');
+    wrap.innerHTML = '<label for="change-value">New value</label><select id="change-value">' + opts + '</select>';
+  } else {
+    wrap.innerHTML = '<label for="change-value">New value</label><input type="number" step="any" id="change-value" placeholder="new numeric value">';
+  }
+}
+renderChangeValueInput();
+
+document.getElementById('run-simulation').addEventListener('click', async function() {
+  var baseline = Object.fromEntries(new FormData(document.getElementById('baseline-form')).entries());
+  var field = document.getElementById('change-field').value;
+  var value = document.getElementById('change-value').value;
+  var changes = {}; changes[field] = value;
+
+  var res = await fetch('/api/what-if', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ baseline: baseline, changes: changes })
+  });
+  var data = await res.json();
+  if (data.error) { alert(data.error); return; }
+
+  var riskClass = function(r) { return r === 'High' ? 'badge-high' : (r === 'Medium' ? 'badge-medium' : 'badge-low'); };
+
+  document.getElementById('sim-result').innerHTML = `
+    <div class="grid-2">
+      <div>
+        <div class="kpi-label">Before</div>
+        <div class="kpi-value">${Math.round(data.before.probability*100)}%</div>
+        <span class="badge ${riskClass(data.before.risk_level)}">${data.before.risk_level}</span>
+      </div>
+      <div>
+        <div class="kpi-label">After (${field} → ${value})</div>
+        <div class="kpi-value">${Math.round(data.after.probability*100)}%</div>
+        <span class="badge ${riskClass(data.after.risk_level)}">${data.after.risk_level}</span>
+      </div>
+    </div>
+    <div class="section-title">Change</div>
+    <div class="kpi-value" style="color:${data.probability_change_pct_points <= 0 ? '#16A34A' : '#DC2626'}">
+      ${data.probability_change_pct_points > 0 ? '+' : ''}${data.probability_change_pct_points} percentage points
+    </div>
+  `;
+});
+</script>
+{% endblock %}

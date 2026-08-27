@@ -1,0 +1,26 @@
+.env
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.DS_Store
+*.egg-info/
+.ipynb_checkpoints/
+
+# Keep the bundled offline sample and trained model out of source control
+# noise if you regenerate them locally, but don't ignore the ones shipped
+# with the repo -- comment these two lines back in if you want a clean repo
+# and are relying entirely on scripts/download_dataset.py + train_model.py:
+# data/raw/*.csv
+# models/*.joblib
+
+data/processed/*
+!data/processed/.gitkeep
+
+# SQLite database (generated at runtime -- app.py auto-seeds it from
+# data/raw/Telco-Customer-Churn.csv on first run if missing)
+data/processed/app.db
+data/processed/app.db-shm
+data/processed/app.db-wal

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Early Warning – Customer Churn Analytics{% endblock %}
+{% block page_title %}Early Warning System{% endblock %}
+{% block content %}
+
+<div class="card">
+  <form method="get" style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:end;">
+    <div style="min-width:180px;">
+      <label for="sort">Sort by</label>
+      <select name="sort" id="sort" onchange="this.form.submit()">
+        <option value="churn_probability" {{ 'selected' if sort_by=='churn_probability' }}>Churn Probability</option>
+        <option value="MonthlyCharges" {{ 'selected' if sort_by=='MonthlyCharges' }}>Monthly Charges</option>
+        <option value="tenure" {{ 'selected' if sort_by=='tenure' }}>Tenure</option>
+      </select>
+    </div>
+    <div style="min-width:180px;">
+      <label for="risk">Risk filter</label>
+      <select name="risk" id="risk" onchange="this.form.submit()">
+        <option value="">All (High + Medium)</option>
+        <option value="High" {{ 'selected' if risk_filter=='High' }}>High only</option>
+        <option value="Medium" {{ 'selected' if risk_filter=='Medium' }}>Medium only</option>
+      </select>
+    </div>
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Customer</th><th>Churn Probability</th><th>Risk</th><th>Monthly Charges</th><th>Tenure</th><th>Contract</th><th>Payment</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.customerID }}</td>
+          <td>{{ (r.churn_probability * 100) | round(1) }}%</td>
+          <td><span class="badge badge-{{ r.risk_level | lower }}">{{ r.risk_level }}</span></td>
+          <td>${{ "%.2f"|format(r.MonthlyCharges) if r.MonthlyCharges is not none else "—" }}</td>
+          <td>{{ r.tenure }}</td>
+          <td>{{ r.Contract }}</td>
+          <td>{{ r.PaymentMethod }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No high or medium risk customers match this filter.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Segmentation – Customer Churn Analytics{% endblock %}
+{% block page_title %}Customer Segmentation{% endblock %}
+{% block content %}
+
+<p class="muted">Segments are generated dynamically with K-Means clustering on tenure, monthly charges, and predicted churn probability — not hardcoded assignments.</p>
+
+<div class="grid-3">
+  {% for s in segments %}
+  <div class="card">
+    <h2>{{ s.label }}</h2>
+    <div class="factor-row"><span>Segment Size</span><strong>{{ s.size }}</strong></div>
+    <div class="factor-row"><span>Avg. Tenure</span><strong>{{ s.avg_tenure }} mo</strong></div>
+    <div class="factor-row"><span>Avg. Monthly Charges</span><strong>${{ s.avg_monthly_charges }}</strong></div>
+    <div class="factor-row"><span>Churn Rate</span><strong>{{ (s.churn_rate * 100) | round(1) }}%</strong></div>
+    <div class="factor-row"><span>Revenue Contribution</span><strong>${{ "{:,.2f}".format(s.revenue_contribution) }}</strong></div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

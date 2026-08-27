@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Customer Churn Analytics{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.32.0/plotly.min.js"></script>
+  <script>
+    (function() {
+      var saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="leaf-icon">🌿</div>
+        <div class="brand-text">
+          <div class="brand-name">ChurnLens</div>
+          <div class="brand-tagline">Understand. Predict. Retain.</div>
+        </div>
+      </div>
+      <nav class="nav-section" style="margin-top:18px;">
+        <a class="nav-link {{ 'active' if request.path in ['/', '/dashboard'] else '' }}" href="{{ url_for('dashboard') }}"><span class="nav-icon">📊</span> Dashboard</a>
+        <a class="nav-link {{ 'active' if request.path == '/customers' else '' }}" href="{{ url_for('customers') }}"><span class="nav-icon">👥</span> Customers</a>
+        <a class="nav-link {{ 'active' if request.path == '/predictions' else '' }}" href="{{ url_for('predictions_page') }}"><span class="nav-icon">🔮</span> Predictions</a>
+        <a class="nav-link {{ 'active' if request.path == '/insights' else '' }}" href="{{ url_for('insights') }}"><span class="nav-icon">💡</span> Insights</a>
+        <a class="nav-link {{ 'active' if request.path == '/segmentation' else '' }}" href="{{ url_for('segmentation') }}"><span class="nav-icon">🎯</span> Segments</a>
+        <a class="nav-link {{ 'active' if request.path == '/retention' else '' }}" href="{{ url_for('retention_recommendations') }}"><span class="nav-icon">✅</span> Recommendations</a>
+        <a class="nav-link {{ 'active' if request.path == '/reports' else '' }}" href="{{ url_for('reports') }}"><span class="nav-icon">🧾</span> Reports</a>
+        <div class="nav-divider"></div>
+        <a class="nav-link {{ 'active' if request.path == '/settings' else '' }}" href="{{ url_for('settings_page') }}"><span class="nav-icon">⚙️</span> Settings</a>
+        <a class="nav-link {{ 'active' if request.path == '/about' else '' }}" href="{{ url_for('about') }}"><span class="nav-icon">ℹ️</span> About</a>
+        <div class="nav-divider"></div>
+        <a class="nav-link {{ 'active' if request.path == '/training' else '' }}" href="{{ url_for('training_page') }}"><span class="nav-icon">⬆️</span> Data Upload / Training</a>
+        <a class="nav-link {{ 'active' if request.path == '/prediction' else '' }}" href="{{ url_for('prediction_page') }}"><span class="nav-icon">🔮</span> Predict a Customer</a>
+        <a class="nav-link {{ 'active' if request.path == '/analytics' else '' }}" href="{{ url_for('analytics') }}"><span class="nav-icon">📈</span> Analytics</a>
+        <a class="nav-link {{ 'active' if request.path == '/revenue-at-risk' else '' }}" href="{{ url_for('revenue_at_risk') }}"><span class="nav-icon">💰</span> Revenue at Risk</a>
+        <a class="nav-link {{ 'active' if request.path == '/explainable-ai' else '' }}" href="{{ url_for('explainable_ai') }}"><span class="nav-icon">🧠</span> Explainable AI</a>
+        <a class="nav-link {{ 'active' if request.path == '/what-if' else '' }}" href="{{ url_for('what_if_page') }}"><span class="nav-icon">🧪</span> What-If Simulator</a>
+        <a class="nav-link {{ 'active' if request.path == '/early-warning' else '' }}" href="{{ url_for('early_warning') }}"><span class="nav-icon">🚨</span> Early Warning</a>
+        <a class="nav-link {{ 'active' if request.path == '/dataset' else '' }}" href="{{ url_for('dataset_page') }}"><span class="nav-icon">🗄</span> Dataset Info</a>
+      </nav>
+      <div class="sidebar-footer-art">🌱</div>
+    </aside>
+    <div class="main">
+      <div class="topbar">
+        <div>
+          <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+          {% block page_lede %}{% endblock %}
+        </div>
+        <div class="topbar-right">
+          <button class="theme-toggle" onclick="toggleTheme()">🌓</button>
+          <div class="user-chip">
+            <div class="user-avatar">A</div>
+            <div class="user-meta">
+              <div class="user-name">Admin</div>
+              <div class="user-role">Analyst</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="content">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+  <script>
+    function toggleTheme() {
+      var root = document.documentElement;
+      var current = root.getAttribute('data-theme');
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

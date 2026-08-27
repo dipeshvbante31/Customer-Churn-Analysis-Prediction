@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Settings – Customer Churn Analytics{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Risk Thresholds</h2>
+  <p class="muted">These thresholds classify predicted churn probability into risk bands, used across the Dashboard, Customers, Predictions, and Early Warning pages.</p>
+  <div class="factor-row"><span>Low Risk</span><strong>0% – {{ (thresholds.low_max * 100) | round | int }}%</strong></div>
+  <div class="factor-row"><span>Medium Risk</span><strong>{{ (thresholds.low_max * 100) | round | int }}% – {{ (thresholds.medium_max * 100) | round | int }}%</strong></div>
+  <div class="factor-row"><span>High Risk</span><strong>{{ (thresholds.medium_max * 100) | round | int }}% – 100%</strong></div>
+  <p class="footer-note">To change these values, edit RISK_THRESHOLDS in src/prediction.py and restart the app.</p>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h2>Data Architecture</h2>
+  <p class="muted">
+    SQLite is the application's single source of truth (data/processed/app.db). Every page and API
+    endpoint reads from it directly — there is no separate hardcoded copy of data per page. Uploading
+    a CSV on the Data Upload / Training page validates it, trains a model on it, and only replaces the
+    active dataset once training succeeds.
+  </p>
+</div>
+
+{% endblock %}

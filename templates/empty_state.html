@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ target }} – Customer Churn Analytics{% endblock %}
+{% block page_title %}{{ target }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="empty-state">
+    <p>No dataset is loaded yet, so {{ target }} has nothing to show.</p>
+    <a class="btn" href="{{ url_for('training_page') }}">Go to Data Upload / Training</a>
+  </div>
+</div>
+{% endblock %}

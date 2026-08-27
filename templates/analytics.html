@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Analytics – Customer Churn Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block content %}
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Feature Importance</h2>
+    <div id="chart-importance" class="chart-box"></div>
+  </div>
+  <div class="card">
+    <h2>Model Comparison</h2>
+    <table>
+      <thead><tr><th>Model</th><th>Accuracy</th><th>F1</th><th>ROC-AUC</th><th>Recall</th></tr></thead>
+      <tbody>
+        {% for name, m in model_metrics.models.items() %}
+        <tr {% if name == model_metrics.best_model %}style="font-weight:700;"{% endif %}>
+          <td>{{ name }} {% if name == model_metrics.best_model %}<span class="badge badge-low">Best</span>{% endif %}</td>
+          <td>{{ (m.accuracy * 100) | round(1) }}%</td>
+          <td>{{ (m.f1 * 100) | round(1) }}%</td>
+          <td>{{ (m.roc_auc * 100) | round(1) }}%</td>
+          <td>{{ (m.recall * 100) | round(1) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="footer-note">Model selection is based on F1 score and ROC-AUC rather than accuracy alone, since churn datasets are typically imbalanced.</p>
+  </div>
+</div>
+
+<div class="section-title">Univariate Statistics</div>
+<div class="grid-3">
+  {% for col, s in stats.items() %}
+  <div class="card">
+    <div class="card-title">{{ col }}</div>
+    <div>Mean: <strong>{{ s.mean }}</strong></div>
+    <div>Median: <strong>{{ s.median }}</strong></div>
+    <div>Std Dev: <strong>{{ s.std }}</strong></div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if corr %}
+<div class="card" style="margin-top:16px;">
+  <h2>Correlation Heatmap</h2>
+  <div id="chart-corr" class="chart-box"></div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var textColor = getComputedStyle(document.documentElement).getPropertyValue('--text');
+  Plotly.newPlot('chart-importance', [{
+    x: {{ importance | map(attribute='importance') | list | tojson }},
+    y: {{ importance | map(attribute='feature') | list | tojson }},
+    type: 'bar', orientation: 'h', marker: { color: '#4F46E5' }
+  }], { margin:{t:10,l:180,r:20,b:30}, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:textColor} }, {displayModeBar:false, responsive:true});
+
+  {% if corr %}
+  Plotly.newPlot('chart-corr', [{
+    z: {{ corr.matrix | tojson }},
+    x: {{ corr.labels | tojson }},
+    y: {{ corr.labels | tojson }},
+    type: 'heatmap', colorscale: 'RdBu', zmin: -1, zmax: 1
+  }], { margin:{t:10,l:100,r:20,b:80}, paper_bgcolor:'rgba(0,0,0,0)', font:{color:textColor} }, {displayModeBar:false, responsive:true});
+  {% endif %}
+</script>
+{% endblock %}

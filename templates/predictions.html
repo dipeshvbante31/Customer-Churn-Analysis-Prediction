@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Predictions – Customer Churn Analytics{% endblock %}
+{% block page_title %}Predictions{% endblock %}
+{% block content %}
+
+<div class="card">
+  <form method="get" style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:end;">
+    <div>
+      <label for="risk">Risk Level</label>
+      <select name="risk" id="risk" onchange="this.form.submit()">
+        <option value="">All</option>
+        <option value="High" {{ 'selected' if risk_filter=='High' }}>High Risk</option>
+        <option value="Medium" {{ 'selected' if risk_filter=='Medium' }}>Medium Risk</option>
+        <option value="Low" {{ 'selected' if risk_filter=='Low' }}>Low Risk</option>
+      </select>
+    </div>
+    <div>
+      <label for="churn">Predicted Outcome</label>
+      <select name="churn" id="churn" onchange="this.form.submit()">
+        <option value="">All</option>
+        <option value="churn" {{ 'selected' if churn_filter=='churn' }}>Predicted Churn</option>
+        <option value="not_churn" {{ 'selected' if churn_filter=='not_churn' }}>Not Churn</option>
+      </select>
+    </div>
+    <div class="muted" style="padding-bottom:14px;">{{ total }} matching customers</div>
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Customer ID</th><th>Name</th><th>Churn Probability</th><th>Risk</th><th>Predicted</th><th>Contract</th><th>Monthly Charges</th><th>Tenure</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td>{{ r.customerID }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ (r.churn_probability * 100) | round(1) }}%</td>
+          <td><span class="badge badge-{{ r.risk_level | lower }}">{{ r.risk_level }}</span></td>
+          <td>{{ r.prediction }}</td>
+          <td>{{ r.Contract }}</td>
+          <td>${{ "%.2f"|format(r.MonthlyCharges) if r.MonthlyCharges is not none else "—" }}</td>
+          <td>{{ r.tenure }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">No predictions match these filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

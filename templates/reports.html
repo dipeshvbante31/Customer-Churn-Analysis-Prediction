@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Reports – Customer Churn Analytics{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Active Dataset Summary</h2>
+    <div class="factor-row"><span>Dataset</span><strong>{{ active.dataset_name }}</strong></div>
+    <div class="factor-row"><span>Customers</span><strong>{{ "{:,}".format(active.records) }}</strong></div>
+    <div class="factor-row"><span>Model</span><strong>{{ active.model_name }}</strong></div>
+    <div class="factor-row"><span>Last Trained</span><strong>{{ active.last_trained[:19].replace('T',' ') if active.last_trained else "—" }}</strong></div>
+  </div>
+  <div class="card">
+    <h2>Current Metrics</h2>
+    {% if metrics %}
+    <div class="factor-row"><span>Total Customers</span><strong>{{ "{:,}".format(metrics.total_customers) }}</strong></div>
+    <div class="factor-row"><span>At Risk Customers</span><strong>{{ "{:,}".format(metrics.at_risk_customers) }}</strong></div>
+    <div class="factor-row"><span>Predicted Churn Rate</span><strong>{{ metrics.predicted_churn_rate }}%</strong></div>
+    <div class="factor-row"><span>Potential Revenue Loss</span><strong>${{ "{:,.2f}".format(metrics.potential_revenue_loss) }}</strong></div>
+    {% else %}
+    <div class="empty-state">No metrics yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h2>Best Model Performance</h2>
+  <table>
+    <thead><tr><th>Model</th><th>Accuracy</th><th>F1</th><th>ROC-AUC</th><th>Recall</th></tr></thead>
+    <tbody>
+      {% for name, m in model_metrics.models.items() %}
+      <tr {% if name == model_metrics.best_model %}style="font-weight:700;"{% endif %}>
+        <td>{{ name }} {% if name == model_metrics.best_model %}<span class="badge badge-low">Best</span>{% endif %}</td>
+        <td>{{ (m.accuracy * 100) | round(1) }}%</td>
+        <td>{{ (m.f1 * 100) | round(1) }}%</td>
+        <td>{{ (m.roc_auc * 100) | round(1) }}%</td>
+        <td>{{ (m.recall * 100) | round(1) }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h2>Training History</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dataset</th><th>Records</th><th>Status</th><th>Model</th><th>F1</th><th>Started</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+        <tr>
+          <td>{{ h.dataset_name }}</td>
+          <td>{{ h.number_of_records }}</td>
+          <td><span class="badge {{ 'badge-low' if h.training_status == 'completed' else ('badge-high' if h.training_status == 'failed' else 'badge-medium') }}">{{ h.training_status }}</span></td>
+          <td>{{ h.model_name or "—" }}</td>
+          <td>{{ (h.f1_score * 100) | round(1) if h.f1_score else "—" }}{{ "%" if h.f1_score }}</td>
+          <td>{{ h.started_at[:19].replace('T',' ') if h.started_at else "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <a class="btn btn-secondary" href="{{ url_for('export_customers_csv') }}">Export Customer Data (CSV)</a>
+</div>
+
+{% endblock %}

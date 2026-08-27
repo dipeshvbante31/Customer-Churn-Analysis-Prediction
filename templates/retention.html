@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Retention Recommendations – Customer Churn Analytics{% endblock %}
+{% block page_title %}Retention Recommendations{% endblock %}
+{% block content %}
+
+<div class="disclaimer">These are data-driven suggestions, not guaranteed solutions.</div>
+
+{% if general %}
+<div class="card">
+  <h2>General Patterns</h2>
+  {% for g in general %}<div class="factor-row"><span>{{ g }}</span></div>{% endfor %}
+</div>
+{% endif %}
+
+{% if recommendations %}
+<div class="section-title">Per-Customer Recommendations</div>
+<div class="grid-2">
+  {% for rec in recommendations %}
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>{{ rec.customerID }} — {{ rec.name }}</h2>
+      <span class="badge badge-{{ rec.risk_level | lower }}">{{ rec.risk_level }} — {{ (rec.churn_probability*100) | round(1) }}%</span>
+    </div>
+    <ul>
+      {% for action in rec.actions %}<li>{{ action }}</li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">No high-risk customers to show recommendations for right now.</div>
+{% endif %}
+
+{% endblock %}

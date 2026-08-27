@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Explainable AI – Customer Churn Analytics{% endblock %}
+{% block page_title %}Explainable AI{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>What drives churn predictions across the dataset?</h2>
+  <p class="muted">These factors contributed most to the model's predictions, based on the trained model's own feature importance. This shows what the model relies on — it does not prove that any single factor causes churn.</p>
+  <div id="chart-importance" class="chart-box"></div>
+</div>
+
+<div class="card" style="margin-top:16px;">
+  <h2>Reading this responsibly</h2>
+  <ul class="muted">
+    <li>A high-importance feature contributed strongly to the model's predictions across many customers.</li>
+    <li>This is correlation the model learned from historical data, not a causal claim.</li>
+    <li>Use the Churn Prediction page to see factors for one specific customer.</li>
+  </ul>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var textColor = getComputedStyle(document.documentElement).getPropertyValue('--text');
+  Plotly.newPlot('chart-importance', [{
+    x: {{ importance | map(attribute='importance') | list | tojson }},
+    y: {{ importance | map(attribute='feature') | list | tojson }},
+    type: 'bar', orientation: 'h', marker: { color: '#4F46E5' }
+  }], { margin:{t:10,l:200,r:20,b:30}, paper_bgcolor:'rgba(0,0,0,0)', font:{color:textColor} }, {displayModeBar:false, responsive:true});
+</script>
+{% endblock %}

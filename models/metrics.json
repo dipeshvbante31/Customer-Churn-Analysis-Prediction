@@ -1,0 +1,39 @@
+{
+  "models": {
+    "Logistic Regression": {
+      "accuracy": 0.665,
+      "precision": 0.2597,
+      "recall": 0.6667,
+      "f1": 0.3738,
+      "roc_auc": 0.7373,
+      "confusion_matrix": [
+        [
+          113,
+          57
+        ],
+        [
+          10,
+          20
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.76,
+      "precision": 0.32,
+      "recall": 0.5333,
+      "f1": 0.4,
+      "roc_auc": 0.732,
+      "confusion_matrix": [
+        [
+          136,
+          34
+        ],
+        [
+          14,
+          16
+        ]
+      ]
+    }
+  },
+  "best_model": "Random Forest"
+}

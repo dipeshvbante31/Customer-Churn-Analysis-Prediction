@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Churn Prediction – Customer Churn Analytics{% endblock %}
+{% block page_title %}Churn Prediction{% endblock %}
+{% block content %}
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Customer Information</h2>
+    <form id="predict-form">
+      <div class="form-grid">
+        {% for f in fields %}
+        <div>
+          <label for="f_{{ f.name }}">{{ f.name }}</label>
+          {% if f.type == 'select' %}
+            <select id="f_{{ f.name }}" name="{{ f.name }}">
+              {% for opt in f.options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+            </select>
+          {% else %}
+            <input type="number" step="any" id="f_{{ f.name }}" name="{{ f.name }}" placeholder="numeric value">
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <button type="submit" class="btn btn-lg">PREDICT CHURN</button>
+    </form>
+  </div>
+
+  <div class="card" id="result-card" style="display:none;">
+    <h2>Prediction Result</h2>
+    <div class="gauge-wrap">
+      <div id="gauge" style="width:220px;height:180px;"></div>
+      <div>
+        <div class="kpi-label">Prediction</div>
+        <div class="kpi-value" id="result-prediction">–</div>
+        <div class="kpi-label" style="margin-top:12px;">Risk Level</div>
+        <div id="result-risk"></div>
+      </div>
+    </div>
+    <div class="section-title">Why is this customer at risk?</div>
+    <div id="explain-list"></div>
+  </div>
+  <div class="card" id="placeholder-card">
+    <div class="empty-state">Fill in the form and click PREDICT CHURN to see the result here.</div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('predict-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  var data = Object.fromEntries(new FormData(e.target).entries());
+
+  var res = await fetch('/api/predict', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+  });
+  var result = await res.json();
+  if (result.error) { alert(result.error); return; }
+
+  document.getElementById('placeholder-card').style.display = 'none';
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('result-prediction').textContent = result.prediction;
+  var riskClass = result.risk_level === 'High' ? 'badge-high' : (result.risk_level === 'Medium' ? 'badge-medium' : 'badge-low');
+  document.getElementById('result-risk').innerHTML = '<span class="badge ' + riskClass + '">' + result.risk_level + ' — ' + Math.round(result.probability*100) + '%</span>';
+
+  Plotly.newPlot('gauge', [{
+    type: 'indicator', mode: 'gauge+number',
+    value: Math.round(result.probability * 100),
+    number: { suffix: '%' },
+    gauge: {
+      axis: { range: [0, 100] },
+      bar: { color: result.risk_level === 'High' ? '#DC2626' : (result.risk_level === 'Medium' ? '#D97706' : '#16A34A') },
+      steps: [
+        { range: [0, 30], color: '#E8F7EE' },
+        { range: [30, 70], color: '#FEF3E2' },
+        { range: [70, 100], color: '#FDEBEC' }
+      ]
+    }
+  }], { margin: {t:20,b:10,l:20,r:20}, paper_bgcolor: 'rgba(0,0,0,0)', font: {color: getComputedStyle(document.documentElement).getPropertyValue('--text')} }, {displayModeBar:false});
+
+  var explainRes = await fetch('/api/explain', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+  });
+  var explainData = await explainRes.json();
+  var list = document.getElementById('explain-list');
+  list.innerHTML = '';
+  (explainData.factors || []).forEach(function(f) {
+    var row = document.createElement('div');
+    row.className = 'factor-row';
+    row.innerHTML = '<span>' + f.feature + '</span><span class="badge badge-neutral">' + f.impact + '</span>';
+    list.appendChild(row);
+  });
+});
+</script>
+{% endblock %}

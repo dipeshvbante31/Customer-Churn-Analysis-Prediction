@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Insights – Customer Churn Analytics{% endblock %}
+{% block page_title %}Insights{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>What the active dataset shows</h2>
+  <p class="muted">These are generated from the currently loaded dataset — not hardcoded — and will change the next time you upload and train on new data.</p>
+  {% if items %}
+  <ul>
+    {% for item in items %}<li style="margin-bottom:10px;">{{ item }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <div class="empty-state">Not enough data to generate insights yet.</div>
+  {% endif %}
+</div>
+
+{% endblock %}

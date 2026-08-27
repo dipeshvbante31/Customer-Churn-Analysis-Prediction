@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Dataset – Customer Churn Analytics{% endblock %}
+{% block page_title %}Dataset Info{% endblock %}
+{% block content %}
+
+<div class="active-banner">
+  <div>
+    <div class="muted" style="font-size:12px; text-transform:uppercase; letter-spacing:.04em;">Active Dataset</div>
+    <div class="name">{{ active.dataset_name }}</div>
+  </div>
+  <div class="muted">{{ "{:,}".format(active.records) }} customers</div>
+  <div class="status-ready">{{ active.status }}</div>
+  <a class="btn btn-secondary" href="{{ url_for('training_page') }}">Upload a new dataset →</a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Provenance (Original Sample)</h2>
+    <div class="factor-row"><span>Dataset Name</span><strong>{{ info.name }}</strong></div>
+    <div class="factor-row"><span>Source</span><strong><a href="{{ info.source_url }}" target="_blank" rel="noopener">{{ info.source }}</a></strong></div>
+    <div class="factor-row"><span>License</span><strong>{{ info.license }}</strong></div>
+    <div class="factor-row"><span>Target Column</span><strong>{{ info.target }}</strong></div>
+    <p class="footer-note">This describes the original IBM Telco sample the app ships with. If you've uploaded your own CSV, the figures below reflect that active data instead.</p>
+  </div>
+
+  <div class="card">
+    <h2>Active Data Quality</h2>
+    <div class="factor-row"><span>Records</span><strong>{{ "{:,}".format(info.records) }}</strong></div>
+    <div class="factor-row"><span>Features</span><strong>{{ info.features }}</strong></div>
+    <div class="factor-row"><span>Missing Values</span><strong>{{ missing }}</strong></div>
+    <div class="factor-row"><span>Duplicate Records</span><strong>{{ duplicates }}</strong></div>
+    <div class="section-title">Target Distribution</div>
+    {% for label, count in target_dist.items() %}
+    <div class="factor-row"><span>{{ label }}</span><strong>{{ count }}</strong></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:16px;">
+  <div class="card">
+    <h2>Numerical Features</h2>
+    <div class="pill-row">{% for f in numeric_features %}<span class="badge badge-neutral">{{ f }}</span>{% endfor %}</div>
+  </div>
+  <div class="card">
+    <h2>Categorical Features</h2>
+    <div class="pill-row">{% for f in categorical_features %}<span class="badge badge-neutral">{{ f }}</span>{% endfor %}</div>
+  </div>
+</div>
+
+{% endblock %}
